@@ -94,13 +94,20 @@ fn nth_prime(n: usize) -> usize {
         (n_f * n_f.ln() + n_f * n_f.ln().ln()).ceil() as usize
     };
 
-    let size = (limit - 3) / 2 + 1;
-    let mut is_prime = vec![true; size];
+    let total_odds = (limit - 3) / 2 + 1;
+    let num_chunks = (total_odds + 63) / 64;
+
+    let mut sieve = vec![0u64; num_chunks];
 
     let mut count = 1;
 
-    for i in 0..size {
-        if is_prime[i] {
+    let limit_bits = total_odds;
+
+    for i in 0..limit_bits {
+        let chunk_idx = i / 64;
+        let bit_idx = i % 64;
+
+        if (sieve[chunk_idx] & (1 << bit_idx)) == 0 {
             let p = 2 * i + 3;
             count += 1;
             if count == n {
@@ -109,9 +116,11 @@ fn nth_prime(n: usize) -> usize {
 
             if let Some(p_squared) = p.checked_mul(p) {
                 if p_squared <= limit {
-                    let start_idx = (p_squared - 3) / 2;
-                    for step in (start_idx..size).step_by(p) {
-                        is_prime[step] = false;
+                    let mut start_bit = (p_squared - 3) / 2;
+
+                    while start_bit < limit_bits {
+                        sieve[start_bit / 64] |= 1 << (start_bit % 64);
+                        start_bit += p;
                     }
                 }
             }
