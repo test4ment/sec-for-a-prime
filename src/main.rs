@@ -16,7 +16,22 @@ fn main() {
     let tick = Instant::now();
     let res = nth_prime(n);
     let took = tick.elapsed();
-    println!("{res:?}");
+    let res: String = res
+        .to_string()
+        .chars()
+        .rev()
+        .fold(String::new(), |mut acc, c| {
+            if acc.len() > 0 && acc.replace(" ", "").len() % 3 == 0 {
+                acc.push(' ');
+            }
+            acc.push(c);
+            acc
+        })
+        .chars()
+        .rev()
+        .collect();
+
+    println!("{res}");
     println!("took {}ms", took.as_micros() as f64 / 1000.0);
     let limit = Duration::from_secs(1);
     if took > limit {
@@ -79,23 +94,25 @@ fn nth_prime(n: usize) -> usize {
         (n_f * n_f.ln() + n_f * n_f.ln().ln()).ceil() as usize
     };
 
-    let mut is_prime = vec![true; limit + 1];
-    is_prime[0] = false;
-    is_prime[1] = false;
+    let size = (limit - 3) / 2 + 1;
+    let mut is_prime = vec![true; size];
 
-    let mut count = 0;
+    let mut count = 1;
 
-    for p in 2..=limit {
-        if is_prime[p] {
+    for i in 0..size {
+        if is_prime[i] {
+            let p = 2 * i + 3;
             count += 1;
             if count == n {
                 return p;
             }
 
-            if let Some(mut start) = p.checked_mul(p) {
-                while start <= limit {
-                    is_prime[start] = false;
-                    start += p;
+            if let Some(p_squared) = p.checked_mul(p) {
+                if p_squared <= limit {
+                    let start_idx = (p_squared - 3) / 2;
+                    for step in (start_idx..size).step_by(p) {
+                        is_prime[step] = false;
+                    }
                 }
             }
         }
